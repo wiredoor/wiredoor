@@ -339,6 +339,41 @@ describe('HTTP Services Service', () => {
   });
 
   describe('Update HTTP Service', () => {
+    it('should reject a conflicting route before removing the old configuration', async () => {
+      await service.createHttpService(node.id, {
+        name: 'dashboard',
+        pathLocation: '/',
+        backendPort: 8080,
+      });
+      const other = await service.createHttpService(node.id, {
+        name: 'other',
+        pathLocation: '/app',
+        backendPort: 8081,
+      });
+      jest.clearAllMocks();
+      await expect(
+        service.updateHttpService(other.id, { pathLocation: '/' }),
+      ).rejects.toMatchObject({ httpCode: 422 });
+      expect(mockRemoveFile).not.toHaveBeenCalled();
+      expect(mockSaveToFile).not.toHaveBeenCalled();
+      expect((await repository.findOneBy({ id: other.id })).pathLocation).toBe(
+        '/app',
+      );
+    });
+
+    it('should disable auth when the domain is cleared', async () => {
+      const created = await service.createHttpService(node.id, {
+        name: 'auth service',
+        pathLocation: '/app',
+        backendPort: 8080,
+      });
+      await repository.update(created.id, { requireAuth: true });
+      const updated = await service.updateHttpService(created.id, {
+        domain: '',
+      });
+      expect(updated.domain).toBeFalsy();
+      expect(updated.requireAuth).toBe(false);
+    });
     it('should update HTTP Service and save server configuration file', async () => {
       const serviceData = makeHttpServiceData();
 
@@ -373,6 +408,67 @@ describe('HTTP Services Service', () => {
         ['nginx -t'],
         ['nginx -s reload'],
       ]);
+    });
+  });
+
+  describe('HTTP route ownership', () => {
+    it.each([undefined, null, ''])(
+      'should reject a second root route with domain %p',
+      async (domain) => {
+        await service.createHttpService(node.id, {
+          name: 'dashboard',
+          pathLocation: '/',
+          backendPort: 8080,
+        });
+        const otherNode = await nodesService.createNode(makeNodeData());
+        jest.clearAllMocks();
+        await expect(
+          service.createHttpService(otherNode.id, {
+            name: 'collision',
+            domain,
+            pathLocation: '/',
+            backendPort: 8081,
+          }),
+        ).rejects.toMatchObject({ httpCode: 422 });
+        expect(mockSaveToFile).not.toHaveBeenCalled();
+        expect(mockCLIExec).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['/', '/__main'],
+      ['/a/b', '/a-b'],
+    ])('should reject filename aliases %s and %s', async (first, second) => {
+      await service.createHttpService(node.id, {
+        name: 'existing',
+        pathLocation: first,
+        backendPort: 8080,
+      });
+      jest.clearAllMocks();
+      await expect(
+        service.createHttpService(node.id, {
+          name: 'collision',
+          pathLocation: second,
+          backendPort: 8081,
+        }),
+      ).rejects.toMatchObject({ httpCode: 422 });
+      expect(mockSaveToFile).not.toHaveBeenCalled();
+    });
+
+    it('should allow separate paths on the default host', async () => {
+      const root = await service.createHttpService(node.id, {
+        name: 'root',
+        pathLocation: '/',
+        backendPort: 8080,
+      });
+      const appService = await service.createHttpService(node.id, {
+        name: 'app',
+        domain: '',
+        pathLocation: '/app',
+        backendPort: 8081,
+      });
+      expect(root.id).not.toBe(appService.id);
+      expect(appService.domain).toBeFalsy();
     });
   });
 

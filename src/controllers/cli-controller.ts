@@ -345,7 +345,7 @@ export default class CLiController extends BaseController {
       patId: cli.id,
       serviceParams: params,
     });
-    return this.httpServicesService.createHttpService(+cli.nodeId, params);
+    return this.httpServicesService.createNodeHttpService(+cli.nodeId, params);
   }
 
   @Post('/expose/tcp')

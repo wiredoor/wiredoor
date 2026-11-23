@@ -8,7 +8,11 @@ import { DomainRepository } from '../repositories/domain-repository';
 export const SAFE_NGINX_LOCATION_PATTERN =
   /^\/(?:[A-Za-z0-9._~-]+\/)*[A-Za-z0-9._~-]*$/;
 
+export const BACKEND_HOST_PATTERN = /^[\w.:-]+$/;
+
 export const validateServiceDomain = async (c: string): Promise<string> => {
+  if (!c) return c;
+
   const domain = await Container.get(DomainRepository).getDomainByName(c);
 
   if (domain) {
@@ -177,15 +181,20 @@ export const httpServiceFilterValidator: ObjectSchema<HttpServiceFilterQueryPara
   });
 
 export const httpServiceValidator: ObjectSchema<HttpServiceType> = Joi.object({
-  id: Joi.number().optional(),
+  id: Joi.any().strip(),
   name: Joi.string().required(),
   domain: Joi.string()
+    .lowercase()
     .allow(null, '')
     .external(validateServiceDomain)
     .optional(),
   pathLocation: pathLocationSchema.optional(),
   backendProto: Joi.string().valid('http', 'https').allow(null).optional(),
-  backendHost: Joi.string().allow(null).invalid('localhost').optional(),
+  backendHost: Joi.string()
+    .pattern(BACKEND_HOST_PATTERN)
+    .allow(null)
+    .invalid('localhost')
+    .optional(),
   backendPort: Joi.number().port().optional(),
   allowedIps: Joi.array()
     .items(Joi.string().ip({ cidr: 'optional' }).optional())
@@ -196,7 +205,7 @@ export const httpServiceValidator: ObjectSchema<HttpServiceType> = Joi.object({
     .allow(null)
     .optional(),
   requireAuth: Joi.boolean().when('domain', {
-    is: Joi.string(),
+    is: Joi.string().required(),
     then: Joi.boolean().allow(null).optional(),
     otherwise: Joi.boolean().valid(false).allow(null).optional(),
   }),

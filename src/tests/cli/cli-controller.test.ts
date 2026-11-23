@@ -1,11 +1,12 @@
 import supertest from 'supertest';
 import { loadApp } from '../../main';
-import { mockAuthenticatedToken } from '../.jest/global-mocks';
+import { mockAuthenticatedToken, mockSaveToFile } from '../.jest/global-mocks';
 import { Node } from '../../database/models/node';
 import { faker } from '@faker-js/faker';
 import Container from 'typedi';
 import { PatService } from '../../services/pat-service';
 import { getDataFromToken } from '../../middlewares/auth-token-handler';
+import { HttpServiceRepository } from '../../repositories/http-service-repository';
 
 let app;
 let request;
@@ -37,6 +38,88 @@ beforeAll(async () => {
 afterAll(async () => {});
 
 describe('Wiredoor CLI API', () => {
+  describe('HTTP route ownership', () => {
+    it('does not update an existing service through an ID supplied on creation', async () => {
+      const repository = Container.get(HttpServiceRepository);
+      const dashboard = await repository.findOneBy({ name: 'Wiredoor_APP' });
+      const response = await request
+        .post('/api/cli/expose/http')
+        .set('Authorization', `Bearer ${nodeToken}`)
+        .send({
+          id: dashboard.id,
+          name: 'new service',
+          domain: 'new-route.example.com',
+          pathLocation: '/',
+          backendPort: 8080,
+        });
+      expect(response.status).toBe(200);
+      expect(response.body.id).not.toBe(dashboard.id);
+      expect(await repository.findOneBy({ id: dashboard.id })).toEqual(
+        dashboard,
+      );
+    });
+
+    it.each([
+      [undefined, '/'],
+      [null, '/'],
+      ['', '/'],
+      [undefined, '/api/auth/login'],
+      [undefined, '/app'],
+    ])(
+      'rejects node services on the dashboard host (domain %p, path %p)',
+      async (domain, pathLocation) => {
+        mockSaveToFile.mockClear();
+        const response = await request
+          .post('/api/cli/expose/http')
+          .set('Authorization', `Bearer ${nodeToken}`)
+          .send({ name: 'hijack', domain, pathLocation, backendPort: 8080 });
+        expect(response.status).toBe(422);
+        expect(response.body.errors.body[0].field).toBe('domain');
+        expect(mockSaveToFile).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects auth bypass routes without a domain', async () => {
+      const response = await request
+        .post('/api/cli/expose/http')
+        .set('Authorization', `Bearer ${nodeToken}`)
+        .send({
+          name: 'hijack',
+          pathLocation: '/x',
+          requireAuth: true,
+          skipAuthRoutes: '^/',
+          backendPort: 8080,
+        });
+      expect(response.status).toBe(422);
+    });
+
+    it('rejects nginx syntax in the backend host', async () => {
+      const response = await request
+        .post('/api/cli/expose/tcp')
+        .set('Authorization', `Bearer ${nodeToken}`)
+        .send({
+          name: 'inject',
+          proto: 'udp',
+          backendPort: 53,
+          backendHost: '10.0.0.9; } server { listen 15999',
+        });
+      expect(response.status).toBe(422);
+    });
+
+    it('allows the admin to expose a node service by IP', async () => {
+      const response = await request
+        .post(`/api/services/${node.id}/http`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: 'ip service',
+          pathLocation: '/route-regression',
+          domain: '',
+          backendPort: 8080,
+        });
+      expect(response.status).toBe(200);
+      expect(response.body.domain).toBeFalsy();
+    });
+  });
   describe('PATCH /api/cli/regenerate', () => {
     it.each([new Date('2099-01-01T00:00:00.000Z'), null])(
       'should preserve PAT parameters and other credentials (expireAt: %s)',

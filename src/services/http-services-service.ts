@@ -16,6 +16,10 @@ import { NodeRepository } from '../repositories/node-repository';
 import { calculateExpiresAtFromTTL } from '../utils/ttl-utils';
 import { NginxHttpService } from './proxy-server/nginx-http-service';
 import { Logger } from '../logger';
+import { IsNull } from 'typeorm';
+import { ValidationError } from '../utils/errors/validation-error';
+import { locationName } from './proxy-server/nginx-service';
+import config from '../config';
 
 @Service()
 export class HttpServicesService extends BaseServices {
@@ -86,6 +90,8 @@ export class HttpServicesService extends BaseServices {
     nodeId: number,
     params: HttpServiceType,
   ): Promise<HttpService> {
+    await this.assertRouteAvailable(params.domain, params.pathLocation);
+
     await Promise.all([
       this.checkNodePort(
         nodeId,
@@ -126,6 +132,18 @@ export class HttpServicesService extends BaseServices {
       };
     }
 
+    const domain = params.domain === undefined ? old.domain : params.domain;
+
+    await this.assertRouteAvailable(
+      domain,
+      params.pathLocation ?? old.pathLocation,
+      id,
+    );
+
+    if (!domain) {
+      params = { ...params, requireAuth: false };
+    }
+
     if (params.backendHost && params.backendPort) {
       await this.checkNodePort(
         old.nodeId,
@@ -149,6 +167,59 @@ export class HttpServicesService extends BaseServices {
     await this.buildServerConfig(httpService, true);
 
     return httpService;
+  }
+
+  public async createNodeHttpService(
+    nodeId: number,
+    params: HttpServiceType,
+  ): Promise<HttpService> {
+    const dashboard = await this.httpServiceRepository.findOne({
+      where: { backendHost: '127.0.0.1', node: { isLocal: true } },
+    });
+    const domain = params.domain || null;
+
+    if (
+      domain === (dashboard?.domain || null) ||
+      domain === config.wireguard.host.toLowerCase()
+    ) {
+      throw new ValidationError({
+        body: [
+          {
+            field: 'domain',
+            message: 'This host is reserved for the Wiredoor dashboard',
+          },
+        ],
+      });
+    }
+
+    return this.createHttpService(nodeId, params);
+  }
+
+  private async assertRouteAvailable(
+    domain: string | null,
+    path = '/',
+    exceptId?: number,
+  ): Promise<void> {
+    const services = await this.httpServiceRepository.find({
+      where: domain ? { domain } : [{ domain: IsNull() }, { domain: '' }],
+    });
+
+    if (
+      services.some(
+        (s) =>
+          s.id !== exceptId &&
+          locationName(s.pathLocation) === locationName(path),
+      )
+    ) {
+      throw new ValidationError({
+        body: [
+          {
+            field: 'pathLocation',
+            message: 'This route is already used by another service',
+          },
+        ],
+      });
+    }
   }
 
   public async removeAuthFromServices(domain: string): Promise<void> {

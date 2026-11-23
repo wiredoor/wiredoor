@@ -7,6 +7,11 @@ import { TcpService } from '../../database/models/tcp-service';
 import { NginxLocationConf } from './conf/nginx-location-conf';
 import { Logger } from '../../logger';
 
+export const locationName = (path = '/'): string => {
+  const name = path.replace(/^\//, '');
+  return name === '' ? '__main' : name.replace(/\//g, '-');
+};
+
 export abstract class NginxService {
   protected async saveFile(path: string, content: string): Promise<void> {
     await FileManager.saveToFile(path, content);
@@ -64,11 +69,7 @@ export abstract class NginxService {
     const basePath = `/etc/nginx/locations/${domain && domain !== '_' ? domain : 'default'}`;
     FileManager.mkdirSync(basePath);
 
-    let transformed = path.replace(/^\//, '');
-    transformed =
-      transformed === '' ? '__main' : transformed.replace(/\//g, '-');
-
-    return `${basePath}/${transformed}.conf`;
+    return `${basePath}/${locationName(path)}.conf`;
   }
 
   protected async addDefaultMainLocation(domain?: string): Promise<string> {
