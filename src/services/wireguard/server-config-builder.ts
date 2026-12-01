@@ -25,7 +25,7 @@ PostDown = ${wgInterface.postDown}
 
   public addClient(client: Node): ServerConfigBuilder {
     this.config += `
-# ${client.isGateway ? 'Gateway' : 'Client'} ${client.name} (${client.id})
+# ${client.isGateway ? 'Gateway' : 'Client'} (${client.id})
 [Peer]
 PublicKey = ${client.publicKey}
 PresharedKey = ${client.preSharedKey}

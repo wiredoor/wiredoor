@@ -178,7 +178,7 @@ describe('Nodes Service', () => {
 
       expect(mockSaveToFile).toHaveBeenCalledWith(
         `/etc/wireguard/wg0.conf`,
-        expect.stringContaining(data.name),
+        expect.stringContaining(`# Client (${result.id})\n[Peer]`),
         'utf-8',
         0o600,
       );

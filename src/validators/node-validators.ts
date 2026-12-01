@@ -4,7 +4,7 @@ import { FilterQueryDto } from '../repositories/filters/repository-query-filter'
 import IP_CIDR from '../utils/ip-cidr';
 import { GatewayNetwork } from '../database/models/node';
 import Net from '../utils/net';
-import { ORDER_BY_PATTERN } from './regex';
+import { NODE_NAME_PATTERN, ORDER_BY_PATTERN } from './regex';
 
 export const validateSubnet = async (c: string): Promise<string> => {
   if (c) {
@@ -137,7 +137,13 @@ export const nodeFilterValidator: ObjectSchema<NodeFilterQueryParams> =
 
 export const createNodeValidator: ObjectSchema<CreateNodeType> = Joi.object({
   id: Joi.number().optional(),
-  name: Joi.string().required(),
+  name: Joi.string()
+    .max(253)
+    .pattern(NODE_NAME_PATTERN)
+    .messages({
+      'string.pattern.base': '{{#label}} must be a valid hostname',
+    })
+    .required(),
   dns: Joi.string()
     .custom((value, helpers) => {
       const ips = value.split(/[,\s]+/).filter(Boolean);
