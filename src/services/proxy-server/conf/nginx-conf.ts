@@ -1,4 +1,4 @@
-import { SAFE_NGINX_LOCATION_PATTERN } from '../../../validators/http-service-validator';
+import { SAFE_NGINX_LOCATION_PATTERN } from '../../../validators/regex';
 import { NginxLocationConf } from './nginx-location-conf';
 import { NginxServerConf } from './nginx-server-conf';
 
