@@ -1,6 +1,6 @@
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import { BadRequestError } from 'routing-controllers';
-import { ORDER_BY_PATTERN } from 'src/validators/regex';
+import { ORDER_BY_PATTERN } from '../../validators/regex';
 
 export interface FilterQueryDto {
   id?: number;
