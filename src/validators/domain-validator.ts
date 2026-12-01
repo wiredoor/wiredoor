@@ -6,6 +6,7 @@ import ServerUtils from '../utils/server';
 import config from '../config';
 import Container from 'typedi';
 import { DNSService } from '../services/dns/dns-service';
+import { ORDER_BY_PATTERN } from './regex';
 
 export const pointToThisServer = async (domain: string): Promise<boolean> => {
   const lookup = await Net.lookupIncludesThisServer(domain);
@@ -75,9 +76,7 @@ export const domainFilterValidator: ObjectSchema<DomainFilterQueryParams> =
   Joi.object({
     limit: Joi.number().optional(),
     page: Joi.number().optional(),
-    orderBy: Joi.string()
-      .pattern(/,(asc|desc)$/)
-      .optional(),
+    orderBy: Joi.string().pattern(ORDER_BY_PATTERN).optional(),
   });
 
 export const domainValidator: ObjectSchema<DomainType> = Joi.object({

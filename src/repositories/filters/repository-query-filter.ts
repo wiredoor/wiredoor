@@ -1,4 +1,6 @@
 import { Repository, SelectQueryBuilder } from 'typeorm';
+import { BadRequestError } from 'routing-controllers';
+import { ORDER_BY_PATTERN } from 'src/validators/regex';
 
 export interface FilterQueryDto {
   id?: number;
@@ -70,12 +72,28 @@ export abstract class RepositoryQueryFilter<T> {
   }
 
   protected applyOrdering(): void {
-    const orderBy = this.filters.orderBy as string;
+    const orderBy = this.filters.orderBy;
+    if (orderBy === undefined) return;
 
-    if (orderBy) {
+    if (orderBy !== undefined && typeof orderBy == 'string') {
+      if (!ORDER_BY_PATTERN.test(orderBy)) {
+        throw new BadRequestError(
+          'orderBy must have the format column,asc or column,desc',
+        );
+      }
+
+      const [field, direction] = orderBy.split(',');
+      const column = this.repository.metadata.columns.find(
+        (column) => column.propertyPath === field,
+      );
+
+      if (!column) {
+        throw new BadRequestError('Invalid orderBy column');
+      }
+
       this.builder = this.builder.orderBy(
-        `${this.builder.alias}.${orderBy.split(',')[0]}`,
-        orderBy.split(',')[1].toUpperCase() as 'ASC' | 'DESC',
+        `${this.builder.alias}.${column.propertyPath}`,
+        direction === 'asc' ? 'ASC' : 'DESC',
       );
     }
   }

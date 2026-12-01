@@ -4,11 +4,11 @@ import { FilterQueryDto } from '../repositories/filters/repository-query-filter'
 import { nslookupResolvesServerIp } from './domain-validator';
 import Container from 'typedi';
 import { DomainRepository } from '../repositories/domain-repository';
-
-export const SAFE_NGINX_LOCATION_PATTERN =
-  /^\/(?:[A-Za-z0-9._~-]+\/)*[A-Za-z0-9._~-]*$/;
-
-export const BACKEND_HOST_PATTERN = /^[\w.:-]+$/;
+import {
+  BACKEND_HOST_PATTERN,
+  ORDER_BY_PATTERN,
+  SAFE_NGINX_LOCATION_PATTERN,
+} from './regex';
 
 export const validateServiceDomain = async (c: string): Promise<string> => {
   if (!c) return c;
@@ -173,9 +173,7 @@ export const httpServiceFilterValidator: ObjectSchema<HttpServiceFilterQueryPara
   Joi.object({
     limit: Joi.number().optional(),
     page: Joi.number().optional(),
-    orderBy: Joi.string()
-      .pattern(/,(asc|desc)$/)
-      .optional(),
+    orderBy: Joi.string().pattern(ORDER_BY_PATTERN).optional(),
     nodeId: Joi.number().optional(),
     domain: Joi.string().optional(),
   });

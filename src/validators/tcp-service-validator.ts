@@ -2,11 +2,8 @@ import { ObjectSchema } from 'joi';
 import Joi from './joi-validator';
 import config from '../config';
 import { FilterQueryDto } from '../repositories/filters/repository-query-filter';
-import {
-  BACKEND_HOST_PATTERN,
-  ttlValidator,
-  validateServiceDomain,
-} from './http-service-validator';
+import { ttlValidator, validateServiceDomain } from './http-service-validator';
+import { BACKEND_HOST_PATTERN, ORDER_BY_PATTERN } from './regex';
 
 export interface TcpServiceType {
   name: string;
@@ -57,9 +54,7 @@ export const tcpServiceFilterValidator: ObjectSchema<TcpServiceFilterQueryParams
   Joi.object({
     limit: Joi.number().optional(),
     page: Joi.number().optional(),
-    orderBy: Joi.string()
-      .pattern(/,(asc|desc)$/)
-      .optional(),
+    orderBy: Joi.string().pattern(ORDER_BY_PATTERN).optional(),
     nodeId: Joi.number().optional(),
     domain: Joi.string().optional(),
   });
