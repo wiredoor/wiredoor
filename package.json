@@ -65,7 +65,7 @@
   },
   "dependencies": {
     "axios": ">=1.17.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "body-parser": "^1.20.3",
     "celebrate": "^15.0.3",
     "class-transformer": "^0.5.1",
