@@ -250,7 +250,7 @@ describe('TCP Services Service', () => {
           `/etc/nginx/stream.d/n${gateway.id}s${tcpService5.id}_stream.conf`,
           expect.stringMatching(
             new RegExp(
-              `proxy_pass\\s+\\$n${gateway.id}s${tcpService5.id}_stream:${tcpService5.backendPort}`
+              `proxy_pass\\s+\\$n${gateway.id}s${tcpService5.id}_stream:${tcpService5.backendPort}`,
             ),
           ),
         ],
@@ -345,7 +345,9 @@ describe('TCP Services Service', () => {
         ],
         [
           `/etc/nginx/locations/${serviceData.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
         [
           `/etc/nginx/stream.d/n${node.id}s${result.id}_stream.conf`,
@@ -408,7 +410,9 @@ describe('TCP Services Service', () => {
         ],
         [
           `/etc/nginx/locations/${serviceData.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
         [
           `/etc/nginx/stream.d/n${node.id}s${result.id}_stream.conf`,

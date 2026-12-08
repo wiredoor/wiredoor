@@ -484,6 +484,13 @@ describe('HTTP Services Service', () => {
 
       expect(result.enabled).toEqual(false);
 
+      expect(mockSaveToFile).toHaveBeenCalledWith(
+        `/etc/nginx/locations/${serviceData.domain}/__main.conf`,
+        expect.stringMatching(
+          /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+        ),
+      );
+
       expect(mockRemoveFile).toHaveBeenCalledWith(
         expect.stringContaining('__main.conf'),
       );

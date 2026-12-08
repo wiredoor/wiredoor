@@ -70,7 +70,9 @@ describe('Domains Service', () => {
         ],
         [
           `/etc/nginx/locations/${domainData1.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
         [
           `/etc/nginx/conf.d/${domainData2.domain}.conf`,
@@ -78,7 +80,9 @@ describe('Domains Service', () => {
         ],
         [
           `/etc/nginx/locations/${domainData2.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
       ]);
 
@@ -157,7 +161,9 @@ describe('Domains Service', () => {
         ],
         [
           `/etc/nginx/locations/${data.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
       ]);
 
@@ -204,7 +210,9 @@ describe('Domains Service', () => {
         ],
         [
           `/etc/nginx/locations/${data.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
       ]);
 
@@ -258,7 +266,9 @@ describe('Domains Service', () => {
         ],
         [
           `/etc/nginx/locations/${data.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
       ]);
 
@@ -298,7 +308,9 @@ describe('Domains Service', () => {
         ],
         [
           `/etc/nginx/locations/${data.domain}/__main.conf`,
-          expect.stringContaining(`root /etc/nginx/default_pages;`),
+          expect.stringMatching(
+            /root\s+\/etc\/nginx\/default_pages;\s+return\s+404;/,
+          ),
         ],
       ]);
 
