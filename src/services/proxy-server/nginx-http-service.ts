@@ -47,6 +47,7 @@ export class NginxHttpService extends NginxService {
     const confFile = this.getLocationFile(service.domain, service.pathLocation);
 
     await this.removeFile(confFile);
+    await this.addDefaultMainLocation(service.domain);
 
     Logger.info(
       `Removed HTTP location ${service.publicAccess} config ${confFile}`,

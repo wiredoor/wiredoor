@@ -77,7 +77,9 @@ export abstract class NginxService {
     if (!FileManager.isPath(locationFile)) {
       const defaultLocationConf = new NginxLocationConf();
 
-      defaultLocationConf.setRoot('/etc/nginx/default_pages');
+      defaultLocationConf
+        .setRoot('/etc/nginx/default_pages')
+        .addBlock('return', '404');
 
       const conf = defaultLocationConf.getLocationNginxConf('/');
 
