@@ -50,7 +50,7 @@ Yes. Internal domains and IP-based access can use self-signed certificates. Clie
 
 ### Can Multiple Services Use the Same Domain?
 
-Multiple HTTP services can use one domain when they use distinct paths, such as `/app1` and `/app2`. Separate subdomains are often easier to operate when services have different authentication, ownership, or lifecycle requirements.
+Yes. You can use `example.com/shop` and `example.com/reports` for two apps, even on different nodes. Set access rules for each app separately. See [when to use separate domains](/documentation/operations/security#shared-http-domains).
 
 ### Why Was a Let's Encrypt Certificate Not Issued?
 

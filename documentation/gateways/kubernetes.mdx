@@ -156,6 +156,8 @@ For example:
 argocd-server.argocd.svc.cluster.local
 ```
 
+Make sure the Service uses the network you assigned to the gateway. If you change where the Service name points, [check that Wiredoor still opens the intended app](/documentation/operations/security#gateway-dns-and-backend-addresses).
+
 In the Wiredoor dashboard:
 
 1. Select the Kubernetes Gateway Node.

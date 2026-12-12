@@ -52,7 +52,9 @@ Wiredoor Server routes each configured destination subnet through the Gateway No
 | Shared Docker network    | `172.18.50.0/24`       | `app`                | The gateway and service share a user-defined Docker network.    |
 | Reachable private subnet | `192.168.50.0/24`      | `192.168.50.20`      | The gateway container can route to the private backend address. |
 
-Docker DNS resolves service names on shared user-defined networks. For a private subnet, use a private IP address or a hostname that the gateway can resolve. The backend does not need to run in a container or share a Docker network with the gateway.
+In Docker Compose, use the service name, such as `app`, and connect the app and gateway to the same network. This lets Wiredoor find the app if Docker gives it a new IP address. [Check where the name points](/documentation/operations/security#gateway-dns-and-backend-addresses) after you change the network.
+
+For a device outside Docker, use its private IP address or a name the gateway can look up.
 
 ## Requirements
 
