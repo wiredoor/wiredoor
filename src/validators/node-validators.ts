@@ -1,103 +1,93 @@
-import { ObjectSchema, ValidationError } from 'joi';
+import { ObjectSchema } from 'joi';
 import Joi from './joi-validator';
 import { FilterQueryDto } from '../repositories/filters/repository-query-filter';
 import IP_CIDR from '../utils/ip-cidr';
-import { GatewayNetwork } from '../database/models/node';
+import config from '../config';
 import Net from '../utils/net';
+import { ValidationError } from '../utils/errors/validation-error';
+import { isIPv4 } from 'node:net';
+import { GatewayNetwork } from '../database/models/node';
 import {
   NET_INTERFACE_PATTERN,
   NODE_NAME_PATTERN,
   ORDER_BY_PATTERN,
 } from './regex';
 
-export const validateSubnet = async (c: string): Promise<string> => {
-  if (c) {
-    const wireguardIp = await Net.getWireguardIP();
-
-    if (
-      IP_CIDR.isValidIP(wireguardIp) &&
-      IP_CIDR.belongsToSubnet(wireguardIp, c)
-    ) {
-      throw new ValidationError(
-        `subnet validation failed`,
-        [
-          {
-            path: ['gatewayNetwork'],
-            message: `Gateway subnet shouldn't include Wiredoor IP`,
-            type: 'Error',
-          },
-        ],
-        null,
-      );
-    }
-  }
-
-  return c;
-};
-
-export const validateGatewayNetworks = async (
-  networks: GatewayNetwork[],
-): Promise<GatewayNetwork[]> => {
-  const seenInterfaces = new Set<string>();
-
-  const wireguardIp = await Net.getWireguardIP();
-
-  for (const [index, net] of networks.entries()) {
-    if (seenInterfaces.has(net.interface)) {
-      throw new ValidationError(
-        `Duplicate interface "${net.interface}" at index ${index}`,
-        [
-          {
-            path: [`gatewayNetworks`],
-            message: `Interface "${net.interface}" is duplicated`,
-            type: 'any.duplicate',
-          },
-        ],
-        null,
-      );
-    }
-    seenInterfaces.add(net.interface);
-
-    if (
-      IP_CIDR.isValidIP(wireguardIp) &&
-      IP_CIDR.belongsToSubnet(wireguardIp, net.subnet)
-    ) {
-      throw new ValidationError(
-        `Subnet at index ${index} includes Wiredoor IP`,
-        [
-          {
-            path: [`gatewayNetworks`],
-            message: `Gateway subnet shouldn't include Wiredoor IP`,
-            type: 'subnet.invalid',
-          },
-        ],
-        null,
-      );
-    }
-  }
-
-  return networks;
-};
-
 export const gatewayInterfaceValidator = Joi.string()
   .max(15)
   .pattern(NET_INTERFACE_PATTERN)
   .invalid('.', '..');
 
-export const gatewayNetworkValidator = Joi.string()
-  .ip({ cidr: 'required' })
-  .external(validateSubnet)
+const subnetValidator = Joi.string()
+  .ip({ version: 'ipv4', cidr: 'required' })
+  .custom((value: string) => {
+    const [network] = IP_CIDR.cidrToRange(value);
+    return IP_CIDR.longToIp(network) + '/' + Number(value.split('/')[1]);
+  })
   .required();
+
+export const gatewayNetworkValidator = subnetValidator
+  .custom((value, helpers) => {
+    const [start, end] = IP_CIDR.cidrToRange(value);
+    const isPrivate = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'].some(
+      (cidr) => {
+        const [min, max] = IP_CIDR.cidrToRange(cidr);
+        return start >= min && end <= max;
+      },
+    );
+    return isPrivate ? value : helpers.error('any.invalid');
+  })
+  .messages({ 'any.invalid': 'Gateway updates require a private IPv4 subnet' });
 
 export const gatewayNetworksValidator = Joi.array()
   .items(
     Joi.object({
       interface: gatewayInterfaceValidator.required(),
-      subnet: Joi.string().ip({ cidr: 'required' }).required(),
+      subnet: subnetValidator,
     }),
   )
-  .external(validateGatewayNetworks)
+  .min(1)
+  .unique('interface')
   .required();
+
+export async function validateGatewayNetworks(
+  networks: GatewayNetwork[],
+  assigned: string[],
+): Promise<GatewayNetwork[]> {
+  const reject = (message: string): never => {
+    throw new ValidationError({
+      body: [{ field: 'gatewayNetworks', message }],
+    });
+  };
+  const { error, value } = gatewayNetworksValidator.validate(networks);
+  if (error) reject(error.message);
+
+  const endpoint = await Net.getWireguardIP();
+  const reserved = [
+    '0.0.0.0/8',
+    '127.0.0.0/8',
+    '169.254.0.0/16',
+    '224.0.0.0/3',
+    config.wireguard.subnet,
+    ...IP_CIDR.connectedSubnets(),
+    ...assigned,
+  ];
+  if (isIPv4(endpoint)) reserved.push(`${endpoint}/32`);
+
+  for (const { subnet } of value) {
+    if (
+      reserved.some(
+        (cidr) => !cidr.includes(':') && IP_CIDR.overlaps(subnet, cidr),
+      )
+    ) {
+      reject(
+        `Gateway subnet ${subnet} overlaps a reserved or assigned network`,
+      );
+    }
+    reserved.push(subnet);
+  }
+  return value;
+}
 
 export interface NodeFilterQueryParams extends FilterQueryDto {
   limit?: number;
