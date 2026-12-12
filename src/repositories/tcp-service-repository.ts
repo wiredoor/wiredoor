@@ -23,7 +23,7 @@ export class TcpServiceRepository extends Repository<TcpService> {
 
     const isUsed =
       (await query.getCount()) > 0 ||
-      (await Net.checkPort('127.0.0.1', port, null, null, 500));
+      (await Net.checkPort('127.0.0.1', port, false, 500));
 
     if (isUsed) {
       throw new ValidationError({
@@ -79,7 +79,7 @@ export class TcpServiceRepository extends Repository<TcpService> {
     for (const port of additionalPorts) {
       if (usedPorts.includes(port)) continue;
 
-      const isUsed = await Net.checkPort('127.0.0.1', port, null, null, 500);
+      const isUsed = await Net.checkPort('127.0.0.1', port, false, 500);
       if (!isUsed) return port;
     }
 

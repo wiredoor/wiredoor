@@ -55,7 +55,7 @@ export class NginxLocationConf extends NginxConf {
   }
 
   setResolver(resolver: string): NginxLocationConf {
-    this.addBlock('resolver', `${resolver} valid=30s`);
+    this.addBlock('resolver', `${resolver} valid=30s ipv6=off`);
     this.addBlock('resolver_timeout', '10s');
 
     return this;

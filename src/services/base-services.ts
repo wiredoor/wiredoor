@@ -1,4 +1,5 @@
 import { Service } from 'typedi';
+import { isIP, isIPv4 } from 'node:net';
 import { NodeRepository } from '../repositories/node-repository';
 import { NotFoundError } from 'routing-controllers';
 import IP_CIDR from '../utils/ip-cidr';
@@ -17,7 +18,7 @@ export class BaseServices {
 
   protected async checkNodePort(
     nodeId: number,
-    port: number,
+    port: number | null,
     host?: string,
     ssl?: boolean,
   ): Promise<void> {
@@ -46,10 +47,40 @@ export class BaseServices {
 
     const server =
       (node.isGateway || node.isLocal) && host ? host : node.address;
-    const resolver =
-      node.isGateway && host && !IP_CIDR.isValidIP(host) ? node.address : null;
+    let address = server;
+    if (node.isGateway && host && host !== node.address) {
+      const addresses = isIP(host)
+        ? [host]
+        : await Net.nslookup(host, node.address);
+      const allowed =
+        addresses?.length &&
+        addresses.every(
+          (ip) =>
+            isIPv4(ip) &&
+            node.gatewayNetworks?.some(
+              ({ subnet }) =>
+                !subnet.includes(':') && IP_CIDR.belongsToSubnet(ip, subnet),
+            ),
+        );
 
-    const portAvailable = await Net.checkPort(server, port, resolver, ssl);
+      if (!allowed) {
+        throw new ValidationError({
+          body: [
+            {
+              field: 'backendHost',
+              message:
+                'Backend must resolve to addresses within the gateway networks.',
+            },
+          ],
+        });
+      }
+      address = addresses[0];
+    }
+
+    // UDP services only need destination validation.
+    if (port === null) return;
+
+    const portAvailable = await Net.checkPort(address, port, ssl);
 
     if (!portAvailable) {
       throw new ValidationError({

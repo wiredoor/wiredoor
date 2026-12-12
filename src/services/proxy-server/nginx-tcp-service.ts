@@ -84,7 +84,10 @@ export class NginxTcpService extends NginxService {
       service.backendHost &&
       !IP_CIDR.isValidIP(service.backendHost)
     ) {
-      serverConf.addBlock('resolver', `${service.node.address} valid=30s`);
+      serverConf.addBlock(
+        'resolver',
+        `${service.node.address} valid=30s ipv6=off`,
+      );
       serverConf.addBlock('resolver_timeout', '3s');
     }
 

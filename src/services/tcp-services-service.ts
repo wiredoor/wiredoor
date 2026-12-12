@@ -95,9 +95,11 @@ export class TcpServicesService extends BaseServices {
 
     const expiresAt = calculateExpiresAtFromTTL(params.ttl);
 
-    if (params.proto === 'tcp') {
-      await this.checkNodePort(nodeId, params.backendPort, params.backendHost);
-    }
+    await this.checkNodePort(
+      nodeId,
+      params.proto === 'udp' ? null : params.backendPort,
+      params.backendHost,
+    );
     await this.checkOrCreateDomain(params.domain);
 
     const { id } = await this.tcpServiceRepository.save({
@@ -123,11 +125,13 @@ export class TcpServicesService extends BaseServices {
       await this.tcpServiceRepository.assertPortAvailable(params.port, id);
     }
 
-    if (params.backendPort && params.backendHost && params.proto === 'tcp') {
+    if (params.backendHost || (old.node.isGateway && params.enabled)) {
       await this.checkNodePort(
         old.nodeId,
-        params.backendPort,
-        params.backendHost,
+        (params.proto ?? old.proto) === 'udp'
+          ? null
+          : (params.backendPort ?? old.backendPort),
+        params.backendHost ?? old.backendHost,
       );
     }
     await this.checkOrCreateDomain(params.domain);

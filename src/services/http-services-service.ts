@@ -144,12 +144,12 @@ export class HttpServicesService extends BaseServices {
       params = { ...params, requireAuth: false };
     }
 
-    if (params.backendHost && params.backendPort) {
+    if (params.backendHost || (old.node.isGateway && params.enabled)) {
       await this.checkNodePort(
         old.nodeId,
-        params.backendPort,
-        params.backendHost,
-        params.backendProto === 'https',
+        params.backendPort ?? old.backendPort,
+        params.backendHost ?? old.backendHost,
+        (params.backendProto ?? old.backendProto) === 'https',
       );
     }
 

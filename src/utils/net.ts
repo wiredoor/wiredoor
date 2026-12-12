@@ -5,7 +5,6 @@ import dns from 'dns';
 import https from 'https';
 import CLI from './cli';
 import config from '../config';
-import { Resolver } from 'dns/promises';
 import IP_CIDR from './ip-cidr';
 import { createLogger } from '../logger';
 
@@ -105,7 +104,7 @@ export default class Net {
     };
 
     const result = await tryResolve();
-    if (result) return result;
+    if (result || resolver) return result;
 
     try {
       await CLI.exec(`ping -c 1 -W 1 ${domain}`);
@@ -172,7 +171,7 @@ export default class Net {
 
     for (let i = min; i <= max; i++) {
       if (!usedPorts.has(i)) {
-        const used = await this.checkPort('127.0.0.1', i, null, null, 500);
+        const used = await this.checkPort('127.0.0.1', i, false, 500);
         if (!used) {
           port = i;
           break;
@@ -186,20 +185,9 @@ export default class Net {
   static async checkPort(
     host: string,
     port: number,
-    resolver?: string,
     ssl?: boolean,
     timeout = 3000,
   ): Promise<boolean> {
-    if (resolver) {
-      const dnsResolver = new Resolver();
-      dnsResolver.setServers([resolver]);
-      const [resolved] = await dnsResolver.resolve4(host);
-      logger.debug(
-        `NET: Resolved hostname ${host} to ${resolved} using ${resolver}`,
-      );
-      host = resolved;
-    }
-
     return new Promise((resolve) => {
       let socket = new net.Socket();
 
