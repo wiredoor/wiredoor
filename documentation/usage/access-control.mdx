@@ -23,7 +23,7 @@ Wiredoor can protect HTTP services with OAuth2, IP allow lists, or both. TCP and
 | ------------------- | ---- | --- | --- | -------------------------------------------------------- |
 | OAuth2              | Yes  | No  | No  | Users authenticate through an identity provider          |
 | Allowed IPs         | Yes  | Yes | Yes | Only known addresses or networks should connect          |
-| Blocked IPs         | No   | Yes | Yes | Specific TCP or UDP addresses or networks must be denied |
+| Blocked IPs         | Yes  | Yes | Yes | Specific addresses or networks must be denied            |
 | Backend application | Yes  | Yes | Yes | The private service provides its own authentication      |
 
 OAuth2 and IP restrictions protect the public Wiredoor route. They do not change authorization rules inside the backend application.
@@ -86,9 +86,14 @@ Every bypass path is public unless another access control blocks it. Keep expres
 
 Enter individual IP addresses or CIDR networks in the service access settings.
 
-- An allowed IP list permits matching clients and denies all other clients.
-- TCP and UDP blocked IP entries deny matching clients.
-- HTTP services currently enforce the allowed IP list; use an allow list instead of relying on HTTP blocked entries.
+HTTP, TCP, and UDP services use the same rules.
+
+- Leave both lists empty to allow all client IPs.
+- Use **Blocked IPs** alone to allow all clients except those listed.
+- Use **Allowed IPs** alone to restrict access to the listed clients.
+- When both lists are set, a client must match **Allowed IPs** and must not match **Blocked IPs**. A block takes precedence.
+
+For example, to allow access from everywhere except `192.0.2.0/24`, add that subnet to **Blocked IPs** and leave **Allowed IPs** empty. Other access controls, such as OAuth2, still apply.
 
 NGINX applies these rules to the client address visible at Wiredoor Server. A load balancer, proxy, or NAT device can replace the original address with its own. Inspect the service access log before creating a restrictive rule.
 

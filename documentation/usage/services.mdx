@@ -44,6 +44,7 @@ An HTTP service is selected by domain and path. NGINX terminates public HTTPS an
 | Backend port     | Selects the port where the private HTTP service listens       |
 | Authentication   | Requires OAuth2 when enabled on both the domain and service   |
 | Allowed IPs      | Limits access to the listed IP addresses or CIDR networks     |
+| Blocked IPs      | Denies access from the listed IP addresses or CIDR networks   |
 
 Each domain and path combination must be unique. Use the root path `/` when the application should handle the entire domain.
 
@@ -95,7 +96,7 @@ Use the control that matches the service and audience:
 | ---------------- | ---- | --- | --- | ------------------------------------------------------ |
 | OAuth2           | Yes  | No  | No  | Users should authenticate through an identity provider |
 | Allowed IPs      | Yes  | Yes | Yes | Only known client addresses or networks should connect |
-| Blocked IPs      | No   | Yes | Yes | Specific TCP or UDP sources must be denied             |
+| Blocked IPs      | Yes  | Yes | Yes | Specific client addresses or networks must be denied   |
 | Application auth | Yes  | Yes | Yes | The backend protocol provides its own authentication   |
 
 IP rules use the client address visible to NGINX. A proxy or NAT device can replace the original address, so confirm the observed value in access logs before relying on an allow list.

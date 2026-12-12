@@ -198,7 +198,9 @@ describe('HTTP Services Service', () => {
 
   describe('Create HTTP Service', () => {
     it('should create HTTP Service and save server configuration file', async () => {
-      const serviceData = makeHttpServiceData();
+      const serviceData = makeHttpServiceData({
+        blockedIps: ['192.0.2.0/24'],
+      });
 
       mockNslookup.mockImplementation(
         jest.fn(() => {
@@ -238,12 +240,16 @@ describe('HTTP Services Service', () => {
         ['nginx -s reload'],
       ]);
 
-      expect(mockSaveToFile).toHaveBeenCalledWith(
-        `/etc/nginx/locations/${serviceData.domain}/__main.conf`,
-        expect.stringContaining(
-          `${serviceData.backendProto}://$node${node.id}service${result.id}:${serviceData.backendPort}`,
-        ),
+      const location = `/etc/nginx/locations/${serviceData.domain}/__main.conf`;
+      const config = mockSaveToFile.mock.calls.find(
+        ([file, content]) =>
+          file === location && content.includes('proxy_pass'),
+      )?.[1];
+      expect(config).toContain(
+        `${serviceData.backendProto}://$node${node.id}service${result.id}:${serviceData.backendPort}`,
       );
+      expect(config).toMatch(/deny\s+192\.0\.2\.0\/24;/);
+      expect(config).not.toMatch(/deny\s+all;/);
     });
     it('should create HTTP Service and call certbot', async () => {
       const serviceData = makeHttpServiceData();

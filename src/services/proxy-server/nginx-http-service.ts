@@ -87,7 +87,7 @@ export class NginxHttpService extends NginxService {
     }
 
     baseLocation
-      .setNetworkAccess(service.allowedIps)
+      .setNetworkAccess(service.allowedIps, service.blockedIps)
       .includeCommonProxySettings()
       .addBlock(`set $${service.identifier}`, host)
       .setProxyPass(
