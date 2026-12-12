@@ -6,20 +6,7 @@ import { DomainRepository } from '../../repositories/domain-repository';
 import IP_CIDR from '../../utils/ip-cidr';
 import { NginxConf, safeNginxLocation } from './conf/nginx-conf';
 import { Logger } from '../../logger';
-
-type LocationType = 'exact' | 'regex';
-
-const isValidLocationSyntax = (route: string): boolean => {
-  if (route.startsWith('@')) return false;
-  if (!route.startsWith('/') && !route.startsWith('^')) return false;
-  return true;
-};
-
-const parseLocationType = (line: string): LocationType | null => {
-  if (line.startsWith('^')) return 'regex';
-  if (line.startsWith('/')) return 'exact';
-  return null;
-};
+import { isValidAuthBypassRoute } from '../../validators/auth-bypass-route';
 
 export class NginxHttpService extends NginxService {
   async create(service: HttpService, restart = true): Promise<boolean> {
@@ -109,19 +96,12 @@ export class NginxHttpService extends NginxService {
       const lines = service.skipAuthRoutes
         .split('\n')
         .map((line) => line.trim())
-        .filter((line) => !!line && isValidLocationSyntax(line));
+        .filter(isValidAuthBypassRoute);
 
       for (const route of lines) {
-        const type = parseLocationType(route);
-        if (!type) continue;
-
         const cleanLocation = baseLocation.clone().removeAuth();
-
-        if (type === 'regex') {
-          nginxConf.addLocation(`~ ${route}`, cleanLocation);
-        } else if (type === 'exact') {
-          nginxConf.addLocation(`= ${route}`, cleanLocation);
-        }
+        const modifier = route.startsWith('^') ? '~' : '=';
+        nginxConf.addLocation(`${modifier} ${route}`, cleanLocation);
       }
     }
 
