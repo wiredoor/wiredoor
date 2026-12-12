@@ -1,4 +1,5 @@
 import Container from 'typedi';
+import { sep } from 'node:path';
 import { loadApp } from '../../main';
 import { DataSource } from 'typeorm';
 import {
@@ -117,7 +118,7 @@ describe('Domains Service', () => {
   describe('List Domains', () => {
     it('should list all Domains', async () => {
       const data = makeDomainData();
-      const domain = await repository.save({ ...data });
+      await repository.save({ ...data });
 
       const result = await service.getDomains({});
 
@@ -349,7 +350,7 @@ describe('Domains Service', () => {
         );
       } else {
         expect(mockRemoveDir).toHaveBeenCalledWith(
-          expect.stringContaining(`/${data.domain}`),
+          expect.stringContaining(`${sep}${data.domain}`),
         );
       }
 

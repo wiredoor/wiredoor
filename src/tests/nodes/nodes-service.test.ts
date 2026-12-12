@@ -32,7 +32,6 @@ import { DomainsService } from '../../services/domains-service';
 import { DomainQueryFilter } from '../../repositories/filters/domain-query-filter';
 import { PagedData } from '../../repositories/filters/repository-query-filter';
 import { NodeInfo } from '../../database/models/node';
-import { faker } from '@faker-js/faker';
 import config from '../../config';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -193,8 +192,8 @@ describe('Nodes Service', () => {
       expect(createdNode?.name).toEqual(data.name);
     });
     it('should create gateway node and update wireguard config', async () => {
-      const fakerSubnet1 = faker.internet.ipv4() + '/24';
-      const fakerSubnet2 = faker.internet.ipv4() + '/24';
+      const fakerSubnet1 = '10.81.1.0/24';
+      const fakerSubnet2 = '10.81.2.0/24';
       const data = makeNodeData({
         isGateway: true,
         gatewayNetworks: [
@@ -369,8 +368,8 @@ describe('Nodes Service', () => {
       expect(result).toContain(`Address = ${created.address}/32`);
     });
     it('should get gateway node config', async () => {
-      const fakerSubnet1 = faker.internet.ipv4() + '/24';
-      const fakerSubnet2 = faker.internet.ipv4() + '/24';
+      const fakerSubnet1 = '10.81.3.0/24';
+      const fakerSubnet2 = '10.81.4.0/24';
       const data = makeNodeData({
         isGateway: true,
         gatewayNetworks: [
@@ -413,8 +412,8 @@ describe('Nodes Service', () => {
       });
     });
     it('should get gateway node config', async () => {
-      const fakerSubnet1 = faker.internet.ipv4() + '/24';
-      const fakerSubnet2 = faker.internet.ipv4() + '/24';
+      const fakerSubnet1 = '10.81.5.0/24';
+      const fakerSubnet2 = '10.81.6.0/24';
       const data = makeNodeData({
         isGateway: true,
         gatewayNetworks: [
