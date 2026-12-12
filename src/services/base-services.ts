@@ -1,4 +1,5 @@
 import { Service } from 'typedi';
+import { Node } from '../database/models/node';
 import { isIP, isIPv4 } from 'node:net';
 import { NodeRepository } from '../repositories/node-repository';
 import { NotFoundError } from 'routing-controllers';
@@ -47,34 +48,19 @@ export class BaseServices {
 
     const server =
       (node.isGateway || node.isLocal) && host ? host : node.address;
-    let address = server;
-    if (node.isGateway && host && host !== node.address) {
-      const addresses = isIP(host)
-        ? [host]
-        : await Net.nslookup(host, node.address);
-      const allowed =
-        addresses?.length &&
-        addresses.every(
-          (ip) =>
-            isIPv4(ip) &&
-            node.gatewayNetworks?.some(
-              ({ subnet }) =>
-                !subnet.includes(':') && IP_CIDR.belongsToSubnet(ip, subnet),
-            ),
-        );
-
-      if (!allowed) {
-        throw new ValidationError({
-          body: [
-            {
-              field: 'backendHost',
-              message:
-                'Backend must resolve to addresses within the gateway networks.',
-            },
-          ],
-        });
-      }
-      address = addresses[0];
+    const address = node.isGateway
+      ? await BaseServices.resolveGatewayBackend(node, host)
+      : server;
+    if (!address) {
+      throw new ValidationError({
+        body: [
+          {
+            field: 'backendHost',
+            message:
+              'Backend must resolve to addresses within the gateway networks.',
+          },
+        ],
+      });
     }
 
     // UDP services only need destination validation.
@@ -92,6 +78,35 @@ export class BaseServices {
         ],
       });
     }
+  }
+
+  static async resolveGatewayBackend(
+    node: Node,
+    host?: string,
+  ): Promise<string | null> {
+    if (!host || host === node.address) return node.address;
+    const addresses = isIP(host)
+      ? [host]
+      : await Net.nslookup(host, node.address);
+    if (!addresses?.length) {
+      throw new ValidationError({
+        body: [
+          {
+            field: 'backendHost',
+            message: `Cannot resolve ${host} through gateway ${node.name}. Check its DNS and retry.`,
+          },
+        ],
+      });
+    }
+    const allowed = addresses.every(
+      (ip) =>
+        isIPv4(ip) &&
+        node.gatewayNetworks?.some(
+          ({ subnet }) =>
+            !subnet.includes(':') && IP_CIDR.belongsToSubnet(ip, subnet),
+        ),
+    );
+    return allowed ? addresses[0] : null;
   }
 
   protected async checkOrCreateDomain(domain: string): Promise<void> {

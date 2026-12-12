@@ -2,7 +2,6 @@ import supertest from 'supertest';
 import { loadApp } from '../../main';
 import { mockAuthenticatedToken, mockSaveToFile } from '../.jest/global-mocks';
 import { Node } from '../../database/models/node';
-import { faker } from '@faker-js/faker';
 import Container from 'typedi';
 import { PatService } from '../../services/pat-service';
 import { getDataFromToken } from '../../middlewares/auth-token-handler';
@@ -229,7 +228,8 @@ describe('Wiredoor CLI API', () => {
       expect(res.status).toBe(401);
     });
     it('should update gateway network if node is a gateway', async () => {
-      const subnet = faker.internet.ipv4() + '/24';
+      const subnet = '172.30.32.0/23';
+      const secondary = { interface: 'eth1', subnet: '10.94.0.0/24' };
 
       const nodeRes = await request
         .post('/api/nodes')
@@ -237,7 +237,7 @@ describe('Wiredoor CLI API', () => {
         .send({
           name: 'Node',
           isGateway: true,
-          gatewayNetworks: [{ interface: 'eth0', subnet }],
+          gatewayNetworks: [{ interface: 'br0', subnet }, secondary],
         });
 
       const gatewayNode = nodeRes.body;
@@ -249,7 +249,7 @@ describe('Wiredoor CLI API', () => {
 
       const gatewayToken = patRes.body.token;
 
-      const newSubnet = faker.internet.ipv4() + '/16';
+      const newSubnet = '172.29.0.0/16';
 
       const res = await request
         .patch(endpoint)
@@ -257,11 +257,10 @@ describe('Wiredoor CLI API', () => {
         .set('Authorization', `Bearer ${gatewayToken}`);
 
       expect(res.status).toBe(200);
-      expect(res.body).toEqual(
-        expect.objectContaining({
-          gatewayNetworks: [{ interface: 'eth0', subnet: newSubnet }],
-        }),
-      );
+      expect(res.body.gatewayNetworks).toEqual([
+        { interface: 'br0', subnet: newSubnet },
+        secondary,
+      ]);
     });
     it('should reject if node is not a gateway', async () => {
       const nodeRes = await request
@@ -281,7 +280,7 @@ describe('Wiredoor CLI API', () => {
 
       const gatewayToken = patRes.body.token;
 
-      const newSubnet = faker.internet.ipv4() + '/16';
+      const newSubnet = '172.29.0.0/16';
 
       const res = await request
         .patch(endpoint)

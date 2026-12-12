@@ -11,38 +11,43 @@ import { createLogger } from '../logger';
 const logger = createLogger({ serviceName: 'Net' });
 
 export default class Net {
+  private static async routeVia(
+    subnet: string,
+    dev: string,
+  ): Promise<string | null> {
+    // wg-quick installs directly connected routes on startup, without a next hop.
+    const { stdout } = await CLI.exec(
+      `ip -4 route show exact ${subnet} dev ${dev}`,
+    );
+    if (!stdout) return null;
+    if (stdout.includes('\n')) throw new Error(`Ambiguous route for ${subnet}`);
+    return stdout.match(/\bvia (\S+)/)?.[1] ?? '';
+  }
+
   static async addRoute(
     subnet: string,
     via: string,
-    i = 'wg0',
+    dev = 'wg0',
   ): Promise<boolean> {
-    logger.debug(`NET: Adding route ${subnet} via ${via} dev ${i}`);
-    try {
-      await CLI.exec(`sudo ip route add ${subnet} via ${via} dev ${i}`);
-
-      logger.debug(`NET: Route added successfully`);
-      return true;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (e: any) {
-      logger.error(`NET: Failed to add route`, e);
-      return false;
-    }
+    const current = await this.routeVia(subnet, dev);
+    if (current === via || current === '') return false;
+    await CLI.exec(`sudo ip route add ${subnet} via ${via} dev ${dev}`);
+    return true;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  static async delRoute(subnet: string, via?: string): Promise<boolean> {
-    logger.debug(`NET: Deleting route ${subnet}`);
-    try {
-      await CLI.exec(`sudo ip route del ${subnet}`);
-
-      logger.debug(`NET: Route deleted successfully`);
-
-      return true;
-    } catch {
-      logger.debug(`NET: Failed to delete route`);
-
-      return false;
+  static async delRoute(
+    subnet: string,
+    via: string,
+    dev = 'wg0',
+  ): Promise<boolean> {
+    const nextHop = await this.routeVia(subnet, dev);
+    if (nextHop === null) return false;
+    if (nextHop && nextHop !== via) {
+      throw new Error(`Route for ${subnet} belongs to a different gateway`);
     }
+    const gateway = nextHop ? ` via ${via}` : '';
+    await CLI.exec(`sudo ip route del ${subnet}${gateway} dev ${dev}`);
+    return true;
   }
 
   static async isReachable(ip: string): Promise<boolean> {

@@ -34,7 +34,7 @@ import { SSLTermination } from '../../database/models/domain';
 import { TcpService } from '../../database/models/tcp-service';
 import { PagedData } from '../../repositories/filters/repository-query-filter';
 import { faker } from '@faker-js/faker';
-import { Server } from 'http';
+import { join } from 'node:path';
 import ServerUtils from '../../utils/server';
 import config from '../../config';
 import { ValidationError } from '../../utils/errors/validation-error';
@@ -123,6 +123,8 @@ describe('TCP Services Service', () => {
   });
 
   afterEach(async () => {
+    await repository.clear();
+    await nodeRepository.delete([node.id, gateway.id]);
     jest.clearAllMocks();
   });
 
@@ -261,7 +263,7 @@ describe('TCP Services Service', () => {
   describe('List TCP Services', () => {
     it('should list all TCP Services for certain node', async () => {
       const serviceData = makeTcpServiceData();
-      const tcpService = await repository.save({
+      await repository.save({
         ...serviceData,
         port: faker.number.int({ min: 15000, max: 16000 }),
         nodeId: node.id,
@@ -352,7 +354,7 @@ describe('TCP Services Service', () => {
         [
           `/etc/nginx/stream.d/n${node.id}s${result.id}_stream.conf`,
           expect.stringContaining(
-            ` /etc/nginx/ssl/${serviceData.domain}/privkey.key;`,
+            ` ${join('/etc/nginx/ssl', serviceData.domain)}/privkey.key;`,
           ),
         ],
       ]);

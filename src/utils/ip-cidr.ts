@@ -8,9 +8,7 @@ export default class IP_CIDR {
   }
 
   static ipToLong(ip: string): number {
-    return ip
-      .split('.')
-      .reduce((acc, octet) => (acc << 8) + parseInt(octet), 0);
+    return ip.split('.').reduce((acc, octet) => acc * 256 + Number(octet), 0);
   }
 
   static longToIp(long: number): string {
@@ -26,10 +24,16 @@ export default class IP_CIDR {
     const [ip, subnet] = cidr.split('/');
     const ipLong = this.ipToLong(ip);
     const mask = ~(2 ** (32 - parseInt(subnet)) - 1);
-    const network = ipLong & mask;
-    const broadcast = network + ~mask;
+    const network = (ipLong & mask) >>> 0;
+    const broadcast = network + (~mask >>> 0);
 
     return [network, broadcast];
+  }
+
+  static overlaps(a: string, b: string): boolean {
+    const [startA, endA] = this.cidrToRange(a);
+    const [startB, endB] = this.cidrToRange(b);
+    return startA <= endB && startB <= endA;
   }
 
   static getInterfaceIp(cidr: string): string {
@@ -63,6 +67,15 @@ export default class IP_CIDR {
     }
 
     return null;
+  }
+
+  static connectedSubnets(): string[] {
+    return Object.values(os.networkInterfaces())
+      .flat()
+      .filter(
+        (entry) => entry?.family === 'IPv4' && !entry.internal && entry.cidr,
+      )
+      .map((entry) => entry.cidr);
   }
 
   static getLocalSubnet(): string | null {

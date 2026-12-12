@@ -1,7 +1,6 @@
 import { Inject, Service } from 'typedi';
 import { celebrate } from 'celebrate';
 import {
-  BadRequestError,
   Body,
   CurrentUser,
   Get,
@@ -114,56 +113,27 @@ export default class CLiController extends BaseController {
     @CurrentUser({ required: true }) cli: AuthenticatedUser,
     @Body() params: { gatewayNetwork: string; gatewayInterface?: string },
   ): Promise<Node> {
-    const node = await this.nodesService.getNode(+cli.nodeId, [
-      'httpServices',
-      'tcpServices',
-    ]);
-
+    const audit = {
+      params,
+      nodeName: cli.nodeName,
+      patName: cli.tokenName,
+      nodeId: cli.nodeId,
+      patId: cli.id,
+    };
     req.logger.audit(
       `Trying to update gateway network for node ${cli.nodeName}`,
-      {
-        params,
-        nodeName: cli.nodeName,
-        patName: cli.tokenName,
-        nodeId: cli.nodeId,
-        patId: cli.id,
-      },
+      audit,
     );
-
-    if (node.isGateway) {
-      const gatewayNetworks = node.gatewayNetworks;
-      gatewayNetworks[0].interface = params.gatewayInterface || 'eth0';
-      gatewayNetworks[0].subnet = params.gatewayNetwork;
-
-      const updated = await this.nodesService.updateNode(+cli.nodeId, {
-        gatewayNetworks,
-      });
-
-      req.logger.audit(
-        `Gateway network updated to ${params.gatewayNetwork} for node ${cli.nodeName}`,
-        {
-          nodeName: cli.nodeName,
-          patName: cli.tokenName,
-          nodeId: cli.nodeId,
-          patId: cli.id,
-        },
-      );
-
-      return updated;
-    } else {
-      req.logger.audit(
-        `Attempt to update gateway network for non-gateway node ${cli.nodeName} failed`,
-        {
-          nodeName: cli.nodeName,
-          patName: cli.tokenName,
-          nodeId: cli.nodeId,
-          patId: cli.id,
-        },
-      );
-      throw new BadRequestError(
-        `This node isn't a gateway. Update node from wiredoor dashboard using administrative account`,
-      );
-    }
+    const updated = await this.nodesService.updateGatewayNetwork(
+      +cli.nodeId,
+      params.gatewayNetwork,
+      params.gatewayInterface,
+    );
+    req.logger.audit(
+      `Gateway network updated to ${params.gatewayNetwork} for node ${cli.nodeName}`,
+      audit,
+    );
+    return updated;
   }
 
   @Get('/services/http')

@@ -40,6 +40,10 @@ A Client Node establishes an outbound WireGuard tunnel and exposes services runn
 
 A Gateway Node establishes the same outbound tunnel but routes Wiredoor traffic to one or more configured private subnets. Use the narrowest subnet that contains the required backends.
 
+The CLI can update the first gateway network when a container receives a new subnet. The API accepts private IPv4 subnets within `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16` for this operation. Omitting the interface in the API request preserves its current value. Additional networks remain unchanged.
+
+Wiredoor rejects overlapping gateway networks, the VPN subnet, directly connected server networks, and reserved destinations. Before removing a subnet, Wiredoor checks active services against the proposed networks. If the gateway cannot resolve a backend name, the update stops and the previous configuration stays in place. Retry once the tunnel and DNS are available. A successful update disables services whose backends fall outside the new networks.
+
 <Callout type="warning">
   Gateway routing depends on Linux `iptables` rules. Run Gateway Nodes through
   the Wiredoor CLI on Linux, Docker, or Kubernetes. Windows and macOS support
