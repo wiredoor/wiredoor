@@ -38,7 +38,10 @@ import { PagedData } from '../repositories/filters/repository-query-filter';
 import { TcpService } from '../database/models/tcp-service';
 import { CliTokenHandler } from '../middlewares/cli-token-handler';
 import Joi from '../validators/joi-validator';
-import { gatewayNetworkValidator } from '../validators/node-validators';
+import {
+  gatewayInterfaceValidator,
+  gatewayNetworkValidator,
+} from '../validators/node-validators';
 
 @Service()
 @JsonController('/cli')
@@ -101,7 +104,7 @@ export default class CLiController extends BaseController {
   @UseBefore(
     celebrate({
       body: Joi.object({
-        gatewayInterface: Joi.string().optional(),
+        gatewayInterface: gatewayInterfaceValidator.optional(),
         gatewayNetwork: gatewayNetworkValidator,
       }),
     }),

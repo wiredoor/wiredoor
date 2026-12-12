@@ -4,7 +4,11 @@ import { FilterQueryDto } from '../repositories/filters/repository-query-filter'
 import IP_CIDR from '../utils/ip-cidr';
 import { GatewayNetwork } from '../database/models/node';
 import Net from '../utils/net';
-import { NODE_NAME_PATTERN, ORDER_BY_PATTERN } from './regex';
+import {
+  NET_INTERFACE_PATTERN,
+  NODE_NAME_PATTERN,
+  ORDER_BY_PATTERN,
+} from './regex';
 
 export const validateSubnet = async (c: string): Promise<string> => {
   if (c) {
@@ -75,6 +79,11 @@ export const validateGatewayNetworks = async (
   return networks;
 };
 
+export const gatewayInterfaceValidator = Joi.string()
+  .max(15)
+  .pattern(NET_INTERFACE_PATTERN)
+  .invalid('.', '..');
+
 export const gatewayNetworkValidator = Joi.string()
   .ip({ cidr: 'required' })
   .external(validateSubnet)
@@ -83,7 +92,7 @@ export const gatewayNetworkValidator = Joi.string()
 export const gatewayNetworksValidator = Joi.array()
   .items(
     Joi.object({
-      interface: Joi.string().required(),
+      interface: gatewayInterfaceValidator.required(),
       subnet: Joi.string().ip({ cidr: 'required' }).required(),
     }),
   )

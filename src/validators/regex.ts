@@ -3,6 +3,8 @@ export const SAFE_NGINX_LOCATION_PATTERN =
 
 export const BACKEND_HOST_PATTERN = /^[\w.:-]+$/;
 
+export const NET_INTERFACE_PATTERN = /^[\w.][\w.-]*$/;
+
 export const NODE_NAME_PATTERN =
   /^(?!(?:.*\.)?[0-9]+$)[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?)*$/i;
 
