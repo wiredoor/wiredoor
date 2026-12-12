@@ -5,6 +5,8 @@ description:
 keywords: ["wiredoor cli", "expose services", "vpn connection", "http exposure", "tcp exposure", "private networks"]
 ---
 
+import { Tabs } from 'nextra/components';
+
 # Wiredoor CLI
 
 [Wiredoor CLI](https://github.com/wiredoor/wiredoor-cli)  is the command-line interface for interacting with the Wiredoor platform. 
@@ -26,11 +28,32 @@ This CLI is especially useful for nodes running in headless environments (e.g., 
 
 ## Installation
 
-You can use the auto-installer:
+<Tabs items={['Linux', 'macOS', 'Windows']}>
+  <Tabs.Tab>
+    You can use the auto-installer:
+    
+    ```bash
+    curl -fsSL https://www.wiredoor.net/install-wiredoor-cli.sh | sh
+    ```
 
-```bash
-curl -s https://www.wiredoor.net/install-wiredoor-cli.sh | sh
-```
+    Or download a package from [GitHub Releases](https://github.com/wiredoor/wiredoor-cli/releases).
+
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Install Wiredoor CLI on macOS using [Homebrew](https://brew.sh/):
+    
+    ```bash
+    brew tap wiredoor/cli && brew install wiredoor
+    ```
+  </Tabs.Tab>
+  <Tabs.Tab>
+    Install Wiredoor CLI on Windows using the installation script in **PowerShell**:
+    
+    ```bash
+    iwr -useb https://www.wiredoor.net/install-wiredoor-cli.ps1 | iex
+    ```
+  </Tabs.Tab>
+</Tabs>
 
 Or download a package from [GitHub Releases](https://github.com/wiredoor/wiredoor-cli/releases).
 
