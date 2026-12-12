@@ -16,6 +16,7 @@ import {
   mockGenPublicKey,
   mockNetAddRoute,
   mockPeerRuntimeInfo,
+  mockRemoveFile,
   mockSaveToFile,
   mockSyncConf,
 } from '../.jest/global-mocks';
@@ -465,14 +466,61 @@ describe('Nodes Service', () => {
   });
 
   describe('Delete Node', () => {
-    it('should delete node and update wireguard', async () => {
+    it('should delete the node and its services and update WireGuard', async () => {
       const data = makeNodeData();
 
       const created = await service.createNode(data);
+      const other = await service.createNode(makeNodeData());
+      const domain = 'shared.example.test';
+      await httpServiceRepository.save([
+        { nodeId: created.id, name: 'app', domain, pathLocation: '/app' },
+        { nodeId: other.id, name: 'api', domain, pathLocation: '/api' },
+      ]);
+      const streams = await tcpServiceRepository.save([
+        {
+          nodeId: created.id,
+          name: 'db',
+          proto: 'tcp',
+          port: 15001,
+          backendPort: 5432,
+        },
+        {
+          nodeId: created.id,
+          name: 'dns',
+          proto: 'udp',
+          port: 15002,
+          backendPort: 53,
+        },
+        {
+          nodeId: other.id,
+          name: 'ssh',
+          proto: 'tcp',
+          port: 15003,
+          backendPort: 22,
+        },
+      ]);
 
       jest.clearAllMocks();
 
       await service.deleteNode(created.id);
+
+      expect(await httpServiceRepository.countBy({ nodeId: created.id })).toBe(
+        0,
+      );
+      expect(await tcpServiceRepository.countBy({ nodeId: created.id })).toBe(
+        0,
+      );
+      expect(await httpServiceRepository.countBy({ nodeId: other.id })).toBe(1);
+      expect(await tcpServiceRepository.countBy({ nodeId: other.id })).toBe(1);
+      expect(mockRemoveFile).toHaveBeenCalledTimes(3);
+      expect(mockRemoveFile).toHaveBeenCalledWith(
+        `/etc/nginx/locations/${domain}/app.conf`,
+      );
+      for (const stream of streams.filter((s) => s.nodeId === created.id)) {
+        expect(mockRemoveFile).toHaveBeenCalledWith(
+          `/etc/nginx/stream.d/n${created.id}s${stream.id}_stream.conf`,
+        );
+      }
 
       expect(mockSaveToFile).toHaveBeenCalledWith(
         `/etc/wireguard/wg0.conf`,

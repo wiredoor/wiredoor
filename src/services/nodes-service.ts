@@ -377,10 +377,18 @@ export class NodesService {
   }
 
   private async removeNode(id: number): Promise<string> {
-    const old = await this.getNode(id);
+    const old = await this.getNode(id, ['httpServices', 'tcpServices']);
 
     if (old.isLocal) {
       throw new BadRequestError(`Local node can't be deleted`);
+    }
+
+    // The database cascade alone would leave the Nginx configurations active.
+    for (const service of old.httpServices) {
+      await this.httpServicesService.deleteHttpService(service.id);
+    }
+    for (const service of old.tcpServices) {
+      await this.tcpServicesService.deleteTcpService(service.id);
     }
 
     if (old.isGateway) {
@@ -390,9 +398,6 @@ export class NodesService {
     await this.nodeRepository.delete(id);
 
     await this.wireguardService.loadConfig();
-
-    await this.httpServicesService.initialize();
-    await this.tcpServicesService.initialize();
 
     return 'Instance deleted';
   }
