@@ -28,8 +28,8 @@ export abstract class RepositoryQueryFilter<T> {
     this.builder = this.repository.createQueryBuilder();
   }
 
-  public before(): void {
-    // To use if necessary in child classes
+  protected applyConditions(): void {
+    // Subclasses add their supported predicates here.
   }
 
   protected allowedRelations(): string[] {
@@ -40,16 +40,8 @@ export abstract class RepositoryQueryFilter<T> {
     this.filters = filters;
     this.initBuilder();
 
-    this.before();
-
     this.applyRelations();
-
-    for (const [method, arg] of Object.entries(this.filters)) {
-      if (typeof this[method] === 'function') {
-        this.builder = this[method](arg);
-      }
-    }
-
+    this.applyConditions();
     this.applyOrdering();
 
     return this.finish();

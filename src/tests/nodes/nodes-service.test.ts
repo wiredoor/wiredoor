@@ -110,6 +110,23 @@ describe('Nodes Service', () => {
   });
 
   describe('Get Node List', () => {
+    it('should filter nodes by both type and interface', async () => {
+      const gateway = await service.createNode(makeNodeData());
+      const peer = await service.createNode(makeNodeData());
+      await repository.update(gateway.id, {
+        wgInterface: 'wg1',
+        isGateway: true,
+      });
+      await repository.update(peer.id, { wgInterface: 'wg1' });
+
+      await expect(
+        service.getNodes({ type: 'gateways', wgInterface: 'wg1' }),
+      ).resolves.toEqual([expect.objectContaining({ id: gateway.id })]);
+      await expect(
+        service.getNodes({ wgInterface: 'wg2', type: 'gateways' }),
+      ).resolves.toEqual([]);
+    });
+
     it('should get all nodes', async () => {
       const data = makeNodeData();
 

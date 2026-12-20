@@ -261,6 +261,30 @@ describe('TCP Services Service', () => {
   });
 
   describe('List TCP Services', () => {
+    it('should apply both node and domain filters in either order', async () => {
+      const other = gateway;
+      const own = await repository.save({
+        ...makeTcpServiceData({ port: 15001 }),
+        nodeId: node.id,
+      });
+      const foreign = await repository.save({
+        ...makeTcpServiceData({ domain: 'other.example', port: 15002 }),
+        nodeId: other.id,
+      });
+
+      for (const params of [
+        { domain: foreign.domain, nodeId: other.id },
+        { nodeId: other.id, domain: foreign.domain },
+      ]) {
+        await expect(
+          service.getNodeTcpServices(node.id, { ...params, limit: 1 }),
+        ).resolves.toMatchObject({ data: [], total: 0 });
+      }
+      await expect(
+        service.getNodeTcpServices(node.id, { domain: own.domain }),
+      ).resolves.toEqual([expect.objectContaining({ id: own.id })]);
+    });
+
     it('should list all TCP Services for certain node', async () => {
       const serviceData = makeTcpServiceData();
       await repository.save({

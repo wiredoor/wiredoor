@@ -171,6 +171,30 @@ describe('HTTP Services Service', () => {
   });
 
   describe('List HTTP Services', () => {
+    it('should apply both node and domain filters in either order', async () => {
+      const other = await nodesService.createNode(makeNodeData());
+      const own = await repository.save({
+        ...makeHttpServiceData(),
+        nodeId: node.id,
+      });
+      const foreign = await repository.save({
+        ...makeHttpServiceData({ domain: 'other.example' }),
+        nodeId: other.id,
+      });
+
+      for (const params of [
+        { domain: foreign.domain, nodeId: other.id },
+        { nodeId: other.id, domain: foreign.domain },
+      ]) {
+        await expect(
+          service.getNodeHttpServices(node.id, { ...params, limit: 1 }),
+        ).resolves.toMatchObject({ data: [], total: 0 });
+      }
+      await expect(
+        service.getNodeHttpServices(node.id, { domain: own.domain }),
+      ).resolves.toEqual([expect.objectContaining({ id: own.id })]);
+    });
+
     it('should list all HTTP Services for certain node', async () => {
       const serviceData = makeHttpServiceData();
       const httpService = await repository.save({
